@@ -1,0 +1,310 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRegion(region) {
+      return region in ['JP-TYO', 'SG-SIN', 'US-PDX', 'EU-FRA', 'CROSS-GLOBAL'];
+    }
+
+    function isValidOperator(op) {
+      return op in ['raijin', 'kagerou', 'tetsu'];
+    }
+
+    // 3. Entity Validation Helpers
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.callsign is string && data.callsign.size() >= 2 && data.callsign.size() <= 24 &&
+             isValidOperator(data.operatorId) &&
+             data.preferredLanguage in ['en', 'ja'] &&
+             isValidRegion(data.preferredRegion) &&
+             data.crossServerEnabled is bool &&
+             data.wins is int && data.wins >= 0 && data.wins <= 1000000 &&
+             data.eliminations is int && data.eliminations >= 0 && data.eliminations <= 10000000 &&
+             data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 1000000 &&
+             data.rankPoints is int && data.rankPoints >= 0 && data.rankPoints <= 1000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMatchRoom(data) {
+      return data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.roomCode is string && data.roomCode.size() >= 4 && data.roomCode.size() <= 12 &&
+             isValidRegion(data.primaryRegion) &&
+             data.crossServerBridge is bool &&
+             data.status in ['waiting', 'dropping', 'active', 'finished'] &&
+             data.playerUids is list && data.playerUids.size() >= 1 && data.playerUids.size() <= 16 &&
+             data.playerUids[0] is string &&
+             data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 16 &&
+             data.zoneRadius is number && data.zoneRadius >= 0.05 && data.zoneRadius <= 1.0 &&
+             data.zoneCenterX is number && data.zoneCenterX >= 0.0 && data.zoneCenterX <= 1.0 &&
+             data.zoneCenterY is number && data.zoneCenterY >= 0.0 && data.zoneCenterY <= 1.0 &&
+             data.winnerUid is string && data.winnerUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMatchPlayer(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.roomId is string && isValidId(data.roomId) &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 16 &&
+             data.memberUids[0] is string &&
+             data.callsign is string && data.callsign.size() >= 2 && data.callsign.size() <= 24 &&
+             isValidOperator(data.operatorId) &&
+             isValidRegion(data.originRegion) &&
+             data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 999 &&
+             data.posX is number && data.posX >= 0.0 && data.posX <= 1.0 &&
+             data.posY is number && data.posY >= 0.0 && data.posY <= 1.0 &&
+             data.headingDeg is number && data.headingDeg >= -360.0 && data.headingDeg <= 360.0 &&
+             data.hp is int && data.hp >= 0 && data.hp <= 100 &&
+             data.shield is int && data.shield >= 0 && data.shield <= 100 &&
+             data.kills is int && data.kills >= 0 && data.kills <= 99 &&
+             data.weaponId is string && data.weaponId.size() >= 1 && data.weaponId.size() <= 32 &&
+             data.alive is bool &&
+             data.micActive is bool &&
+             data.speakingLevel is number && data.speakingLevel >= 0.0 && data.speakingLevel <= 1.0 &&
+             data.voiceChannel in ['squad', 'proximity', 'muted'] &&
+             data.pingX is number && data.pingX >= 0.0 && data.pingX <= 1.0 &&
+             data.pingY is number && data.pingY >= 0.0 && data.pingY <= 1.0 &&
+             data.pingType in ['none', 'enemy', 'loot', 'regroup'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidVoiceSignal(data) {
+      return data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128 &&
+             data.senderCallsign is string && data.senderCallsign.size() >= 2 && data.senderCallsign.size() <= 24 &&
+             isValidRegion(data.originRegion) &&
+             data.roomId is string && isValidId(data.roomId) &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 16 &&
+             data.memberUids[0] is string &&
+             data.channel in ['squad', 'proximity'] &&
+             data.calloutKey is string && data.calloutKey.size() >= 1 && data.calloutKey.size() <= 32 &&
+             data.audioBase64 is string && data.audioBase64.size() <= 32000 &&
+             data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 5000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 4. User Profiles (Strict owner isolation)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'callsign', 'operatorId', 'preferredLanguage',
+                         'preferredRegion', 'crossServerEnabled', 'wins', 'eliminations',
+                         'matchesPlayed', 'rankPoints', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'callsign', 'operatorId', 'preferredLanguage',
+                         'preferredRegion', 'crossServerEnabled', 'wins', 'eliminations',
+                         'matchesPlayed', 'rankPoints', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'callsign', 'operatorId', 'preferredLanguage', 'preferredRegion',
+                         'crossServerEnabled', 'wins', 'eliminations', 'matchesPlayed',
+                         'rankPoints', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 5. Match Rooms (Cross-server matchmaking & real-time match lifecycle)
+    match /match_rooms/{roomId} {
+      allow get: if isSignedIn() &&
+                    isValidId(roomId) &&
+                    (request.auth.uid in existing().playerUids || existing().status == 'waiting');
+
+      allow list: if isSignedIn() &&
+                     (request.auth.uid in resource.data.playerUids || resource.data.status == 'waiting');
+
+      allow create: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       incoming().hostId == request.auth.uid &&
+                       incoming().playerUids.size() == 1 &&
+                       incoming().playerUids[0] == request.auth.uid &&
+                       incoming().status == 'waiting' &&
+                       incoming().winnerUid == '' &&
+                       incoming().keys().hasAll([
+                         'hostId', 'roomCode', 'primaryRegion', 'crossServerBridge',
+                         'status', 'playerUids', 'maxPlayers', 'zoneRadius',
+                         'zoneCenterX', 'zoneCenterY', 'winnerUid', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'hostId', 'roomCode', 'primaryRegion', 'crossServerBridge',
+                         'status', 'playerUids', 'maxPlayers', 'zoneRadius',
+                         'zoneCenterX', 'zoneCenterY', 'winnerUid', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidMatchRoom(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       isValidMatchRoom(incoming()) &&
+                       incoming().hostId == existing().hostId &&
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().maxPlayers == existing().maxPlayers &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Join waiting cross-server room (only adds self)
+                         (existing().status == 'waiting' &&
+                          !(request.auth.uid in existing().playerUids) &&
+                          request.auth.uid in incoming().playerUids &&
+                          incoming().playerUids.hasAll(existing().playerUids) &&
+                          incoming().playerUids.size() == existing().playerUids.size() + 1 &&
+                          incoming().playerUids.size() <= existing().maxPlayers &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['playerUids', 'updatedAt'])) ||
+                         // Action 2: Non-host leaves waiting room (only removes self)
+                         (existing().status == 'waiting' &&
+                          request.auth.uid != existing().hostId &&
+                          request.auth.uid in existing().playerUids &&
+                          !(request.auth.uid in incoming().playerUids) &&
+                          incoming().playerUids.size() >= 1 &&
+                          existing().playerUids.hasAll(incoming().playerUids) &&
+                          incoming().playerUids.size() == existing().playerUids.size() - 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['playerUids', 'updatedAt'])) ||
+                         // Action 3: Host advances match phase / storm zone / winner (forward-only, locked once finished)
+                         (existing().hostId == request.auth.uid &&
+                          existing().status != 'finished' &&
+                          ((existing().status == 'waiting' && incoming().status in ['waiting', 'dropping']) ||
+                           (existing().status == 'dropping' && incoming().status in ['dropping', 'active', 'finished']) ||
+                           (existing().status == 'active' && incoming().status in ['active', 'finished'])) &&
+                          (incoming().winnerUid == '' ||
+                           (incoming().status == 'finished' && incoming().winnerUid in existing().playerUids)) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'status', 'zoneRadius', 'zoneCenterX', 'zoneCenterY', 'winnerUid', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       existing().hostId == request.auth.uid &&
+                       (existing().playerUids.size() <= 1 || existing().status == 'finished');
+
+      // 6. Real-time Match Players Subcollection
+      match /players/{playerUid} {
+        allow get: if isSignedIn() &&
+                      isValidId(roomId) &&
+                      isValidId(playerUid) &&
+                      (request.auth.uid == playerUid || request.auth.uid in existing().memberUids);
+
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(roomId) &&
+                         isValidId(playerUid) &&
+                         request.auth.uid == playerUid &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().roomId == roomId &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().keys().hasAll([
+                           'userId', 'roomId', 'memberUids', 'callsign', 'operatorId',
+                           'originRegion', 'latencyMs', 'posX', 'posY', 'headingDeg',
+                           'hp', 'shield', 'kills', 'weaponId', 'alive',
+                           'micActive', 'speakingLevel', 'voiceChannel',
+                           'pingX', 'pingY', 'pingType', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'roomId', 'memberUids', 'callsign', 'operatorId',
+                           'originRegion', 'latencyMs', 'posX', 'posY', 'headingDeg',
+                           'hp', 'shield', 'kills', 'weaponId', 'alive',
+                           'micActive', 'speakingLevel', 'voiceChannel',
+                           'pingX', 'pingY', 'pingType', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMatchPlayer(incoming()) &&
+                         existsAfter(/databases/$(database)/documents/match_rooms/$(roomId)) &&
+                         request.auth.uid in getAfter(/databases/$(database)/documents/match_rooms/$(roomId)).data.playerUids &&
+                         getAfter(/databases/$(database)/documents/match_rooms/$(roomId)).data.playerUids.hasAll(incoming().memberUids);
+
+        allow update: if isSignedIn() &&
+                         isValidId(roomId) &&
+                         isValidId(playerUid) &&
+                         isValidMatchPlayer(incoming()) &&
+                         request.auth.uid == playerUid &&
+                         incoming().userId == existing().userId &&
+                         incoming().roomId == existing().roomId &&
+                         incoming().createdAt == existing().createdAt &&
+                         request.auth.uid in incoming().memberUids &&
+                         (incoming().memberUids == existing().memberUids ||
+                          (exists(/databases/$(database)/documents/match_rooms/$(roomId)) &&
+                           get(/databases/$(database)/documents/match_rooms/$(roomId)).data.playerUids.hasAll(incoming().memberUids))) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'memberUids', 'callsign', 'operatorId', 'originRegion', 'latencyMs',
+                           'posX', 'posY', 'headingDeg', 'hp', 'shield', 'kills', 'weaponId',
+                           'alive', 'micActive', 'speakingLevel', 'voiceChannel',
+                           'pingX', 'pingY', 'pingType', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(roomId) && isValidId(playerUid) && request.auth.uid == playerUid;
+      }
+
+      // 7. Real-time Voice Audio Bursts & Tactical Radio Signals Subcollection
+      match /voice_signals/{signalId} {
+        allow get: if isSignedIn() &&
+                      isValidId(roomId) &&
+                      isValidId(signalId) &&
+                      request.auth.uid in existing().memberUids;
+
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(roomId) &&
+                         isValidId(signalId) &&
+                         incoming().senderUid == request.auth.uid &&
+                         incoming().roomId == roomId &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().keys().hasAll([
+                           'senderUid', 'senderCallsign', 'originRegion', 'roomId',
+                           'memberUids', 'channel', 'calloutKey', 'audioBase64',
+                           'durationMs', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'senderUid', 'senderCallsign', 'originRegion', 'roomId',
+                           'memberUids', 'channel', 'calloutKey', 'audioBase64',
+                           'durationMs', 'createdAt'
+                         ]) &&
+                         isValidVoiceSignal(incoming()) &&
+                         exists(/databases/$(database)/documents/match_rooms/$(roomId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/match_rooms/$(roomId)).data.playerUids &&
+                         get(/databases/$(database)/documents/match_rooms/$(roomId)).data.playerUids.hasAll(incoming().memberUids);
+
+        allow update: if false;
+
+        allow delete: if isSignedIn() &&
+                         isValidId(roomId) &&
+                         isValidId(signalId) &&
+                         existing().senderUid == request.auth.uid;
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">クロガネ</string>
+    <string name="app_tagline">クロスサーバー対応タクティカル・バトルロイヤル</string>
+    <string name="sign_in_google">Googleでログイン</string>
+    <string name="sign_in_subtitle">ランク戦績・カスタム操作設定・日米欧クロスサーバー通信をクラウド同期します。</string>
+    <string name="sign_out">ログアウト</string>
+    <string name="tab_lobby">出撃ロビー</string>
+    <string name="tab_matchmaking">サーバー連携</string>
+    <string name="tab_controls">カスタム操作</string>
+    <string name="tab_comms">ボイス・画質</string>
+    <string name="quick_drop">クイック出撃</string>
+    <string name="create_room">ルーム作成</string>
+    <string name="join_room">IDで参加</string>
+    <string name="cross_server_active">クロスサーバー接続中</string>
+    <string name="language_toggle">EN / 日本語</string>
+    <string name="mic_permission_needed">分隊ボイスチャットを利用するにはマイク権限が必要です。</string>
+    <string name="grant_mic">マイクを有効化</string>
+</resources>

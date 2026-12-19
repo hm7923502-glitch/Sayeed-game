@@ -1,0 +1,258 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private operator profile, server preferences, and battle royale career stats owned by the signed-in user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document ID."
+        },
+        "callsign": {
+          "type": "string",
+          "description": "Operator display callsign (2-24 characters)."
+        },
+        "operatorId": {
+          "type": "string",
+          "enum": ["raijin", "kagerou", "tetsu"],
+          "description": "Selected tactical operator."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "ja"],
+          "description": "Preferred UI and tactical radio language."
+        },
+        "preferredRegion": {
+          "type": "string",
+          "enum": ["JP-TYO", "SG-SIN", "US-PDX", "EU-FRA", "CROSS-GLOBAL"],
+          "description": "Primary matchmaking server region."
+        },
+        "crossServerEnabled": {
+          "type": "boolean",
+          "description": "Enables seamless cross-region matchmaking bridge."
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Total Victory Royale count."
+        },
+        "eliminations": {
+          "type": "integer",
+          "description": "Total opponent eliminations."
+        },
+        "matchesPlayed": {
+          "type": "integer",
+          "description": "Total matches deployed."
+        },
+        "rankPoints": {
+          "type": "integer",
+          "description": "Seasonal competitive rating points."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "callsign",
+        "operatorId",
+        "preferredLanguage",
+        "preferredRegion",
+        "crossServerEnabled",
+        "wins",
+        "eliminations",
+        "matchesPlayed",
+        "rankPoints",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchRoom": {
+      "title": "MatchRoom",
+      "description": "Real-time cross-server battle royale lobby and live storm zone state.",
+      "type": "object",
+      "properties": {
+        "hostId": {
+          "type": "string",
+          "description": "UID of the room host."
+        },
+        "roomCode": {
+          "type": "string",
+          "description": "Short tactical room code (4-12 chars)."
+        },
+        "primaryRegion": {
+          "type": "string",
+          "enum": ["JP-TYO", "SG-SIN", "US-PDX", "EU-FRA", "CROSS-GLOBAL"],
+          "description": "Anchor relay region for the room."
+        },
+        "crossServerBridge": {
+          "type": "boolean",
+          "description": "Whether cross-region players can join seamlessly."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "dropping", "active", "finished"],
+          "description": "Lifecycle phase of the match."
+        },
+        "playerUids": {
+          "type": "array",
+          "description": "Bounded list (<=16) of joined player UIDs."
+        },
+        "maxPlayers": {
+          "type": "integer",
+          "description": "Maximum human player slots (2-16)."
+        },
+        "zoneRadius": {
+          "type": "number",
+          "description": "Normalized safe-zone radius (0.05-1.0)."
+        },
+        "zoneCenterX": {
+          "type": "number",
+          "description": "Normalized safe-zone center X (0.0-1.0)."
+        },
+        "zoneCenterY": {
+          "type": "number",
+          "description": "Normalized safe-zone center Y (0.0-1.0)."
+        },
+        "winnerUid": {
+          "type": "string",
+          "description": "Winning player UID or empty string while ongoing."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "hostId",
+        "roomCode",
+        "primaryRegion",
+        "crossServerBridge",
+        "status",
+        "playerUids",
+        "maxPlayers",
+        "zoneRadius",
+        "zoneCenterX",
+        "zoneCenterY",
+        "winnerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchPlayer": {
+      "title": "MatchPlayer",
+      "description": "Live combat telemetry, voice activity, and tactical ping state for a player inside a match room.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "roomId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "callsign": { "type": "string" },
+        "operatorId": { "type": "string", "enum": ["raijin", "kagerou", "tetsu"] },
+        "originRegion": { "type": "string", "enum": ["JP-TYO", "SG-SIN", "US-PDX", "EU-FRA", "CROSS-GLOBAL"] },
+        "latencyMs": { "type": "integer" },
+        "posX": { "type": "number" },
+        "posY": { "type": "number" },
+        "headingDeg": { "type": "number" },
+        "hp": { "type": "integer" },
+        "shield": { "type": "integer" },
+        "kills": { "type": "integer" },
+        "weaponId": { "type": "string" },
+        "alive": { "type": "boolean" },
+        "micActive": { "type": "boolean" },
+        "speakingLevel": { "type": "number" },
+        "voiceChannel": { "type": "string", "enum": ["squad", "proximity", "muted"] },
+        "pingX": { "type": "number" },
+        "pingY": { "type": "number" },
+        "pingType": { "type": "string", "enum": ["none", "enemy", "loot", "regroup"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "roomId",
+        "memberUids",
+        "callsign",
+        "operatorId",
+        "originRegion",
+        "latencyMs",
+        "posX",
+        "posY",
+        "headingDeg",
+        "hp",
+        "shield",
+        "kills",
+        "weaponId",
+        "alive",
+        "micActive",
+        "speakingLevel",
+        "voiceChannel",
+        "pingX",
+        "pingY",
+        "pingType",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VoiceSignal": {
+      "title": "VoiceSignal",
+      "description": "Immutable real-time voice audio burst or tactical radio callout sent within a match room.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "senderCallsign": { "type": "string" },
+        "originRegion": { "type": "string" },
+        "roomId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "channel": { "type": "string", "enum": ["squad", "proximity"] },
+        "calloutKey": { "type": "string" },
+        "audioBase64": { "type": "string" },
+        "durationMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "senderUid",
+        "senderCallsign",
+        "originRegion",
+        "roomId",
+        "memberUids",
+        "channel",
+        "calloutKey",
+        "audioBase64",
+        "durationMs",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Operator profile and stats isolated strictly to the owning user."
+    },
+    "/match_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/MatchRoom" },
+      "description": "Real-time cross-server battle royale matchmaking rooms and match lifecycle state."
+    },
+    "/match_rooms/{roomId}/players/{playerUid}": {
+      "schema": { "$ref": "#/entities/MatchPlayer" },
+      "description": "Live per-player position, combat stats, voice state, and pings within a match room."
+    },
+    "/match_rooms/{roomId}/voice_signals/{signalId}": {
+      "schema": { "$ref": "#/entities/VoiceSignal" },
+      "description": "Real-time voice audio bursts and tactical callouts within a match room."
+    }
+  }
+}

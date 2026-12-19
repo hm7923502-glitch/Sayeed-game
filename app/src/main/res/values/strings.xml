@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Kurogane</string>
+    <string name="app_tagline">CROSS-SERVER TACTICAL BATTLE ROYALE</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_in_subtitle">Sync your operator rank, custom HUD layout, and global cross-server matchmaking.</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="tab_lobby">Deploy</string>
+    <string name="tab_matchmaking">Servers</string>
+    <string name="tab_controls">Controls</string>
+    <string name="tab_comms">Voice &amp; Graphics</string>
+    <string name="quick_drop">QUICK DEPLOY</string>
+    <string name="create_room">CREATE ROOM</string>
+    <string name="join_room">JOIN BY ID</string>
+    <string name="cross_server_active">Cross-Server Mesh Active</string>
+    <string name="language_toggle">日本語 / EN</string>
+    <string name="mic_permission_needed">Microphone permission enables real-time squad voice chat.</string>
+    <string name="grant_mic">Enable Mic</string>
+</resources>

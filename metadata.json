@@ -1,0 +1,6 @@
+{
+  "name": "Kurogane",
+  "description": "Tactical battle royale with real-time cross-server multiplayer, voice comms, custom mobile controls, and Japanese localization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
